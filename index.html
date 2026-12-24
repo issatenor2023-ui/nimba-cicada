@@ -14,6 +14,8 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none !important}
+.langsel{background:var(--bg2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:600;font-family:inherit;cursor:pointer;outline:none}
+.langsel:focus{border-color:var(--accent)}
 html,body{margin:0;padding:0}
 body{background:radial-gradient(1200px 600px at 15% -10%, #1b2738 0%, transparent 60%), var(--bg); color:var(--text); font-family:"Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; min-height:100vh; -webkit-font-smoothing:antialiased}
 button{font-family:inherit}
@@ -139,9 +141,10 @@ select:focus,input:focus{border-color:var(--accent)}
   <div class="logo" aria-hidden="true">🦗</div>
   <div class="brand">
     <h1>Nimba Cicada</h1>
-    <p>Sous-titres bilingues en direct · Traduction · Notes de réunion</p>
+    <p id="brandSub">Sous-titres bilingues en direct · Traduction · Notes de réunion</p>
   </div>
   <div class="spacer"></div>
+  <select id="uiLang" class="langsel" aria-label="Interface language"><option value="fr">FR</option><option value="ru">RU</option><option value="zh">中文</option></select>
   <span class="pill" id="statusPill"><span class="dot"></span><span id="statusText">Prêt</span></span>
   <span class="timer" id="timer">00:00</span>
 </header>
@@ -151,36 +154,36 @@ select:focus,input:focus{border-color:var(--accent)}
 
   <div class="bar">
     <div class="field">
-      <label for="srcLang">Langue parlée</label>
+      <label for="srcLang" id="lblSrc">Langue parlée</label>
       <select id="srcLang"></select>
     </div>
     <div class="field">
-      <label for="dstLang">Traduire vers</label>
+      <label for="dstLang" id="lblDst">Traduire vers</label>
       <select id="dstLang"></select>
     </div>
     <button class="btn primary" id="btnStart">▶ Démarrer l’écoute</button>
     <button class="btn danger" id="btnStop" hidden>■ Arrêter</button>
-    <button class="btn interp" id="btnInterp" title="Maintenez le bouton enfoncé en parlant, puis relâchez : la traduction est lue à voix haute sur cet appareil.">🗣️ Interprète</button>
-    <label class="check" title="Utilisez un casque pour éviter que le micro reprenne la voix."><input type="checkbox" id="voiceToggle"> 🔊 Lire les traductions à voix haute</label>
+    <button class="btn interp" id="btnInterp">🗣️ Interprète</button>
+    <label class="check"><input type="checkbox" id="voiceToggle"> <span id="voiceText">🔊 Lire les traductions à voix haute</span></label>
     <span class="spacer"></span>
-    <button class="btn ghost" id="btnDemo" title="Charge une réunion d’exemple pour tester sans microphone.">🧪 Exemple</button>
-    <button class="btn ghost" id="btnNew" title="Efface la séance en cours et repart de zéro.">🗑 Nouvelle séance</button>
+    <button class="btn ghost" id="btnDemo">🧪 Exemple</button>
+    <button class="btn ghost" id="btnNew">🗑 Nouvelle séance</button>
   </div>
 
   <div class="grid">
     <section class="panel">
       <div class="phead">
-        <h2>💬 Sous-titres en direct</h2>
+        <h2 id="h2Subs">💬 Sous-titres en direct</h2>
         <span class="pill mini" id="lineCount">0 intervention</span>
         <span class="pill mini lang" id="detectedChip" hidden></span>
         <span class="spacer"></span>
-        <span class="mini-hint">micro → original + traduction</span>
+        <span class="mini-hint" id="chipHint">micro → original + traduction</span>
       </div>
       <div class="tbody" id="tScroll">
         <div class="empty" id="emptyState">
           <div class="emoji">🎧</div>
-          <div class="t1">Prêt à sous-titrer</div>
-          <div>Cliquez sur <b>Démarrer l’écoute</b>, acceptez le microphone et parlez : chaque phrase s’affiche dans sa langue, puis en traduction. Sans micro, cliquez sur <b>Exemple</b> pour voir la démonstration.</div>
+          <div class="t1" id="emptyTitle">Prêt à sous-titrer</div>
+          <div id="emptyText">Cliquez sur <b>Démarrer l’écoute</b>, acceptez le microphone et parlez : chaque phrase s’affiche dans sa langue, puis en traduction. Sans micro, cliquez sur <b>Exemple</b> pour voir la démonstration.</div>
         </div>
         <div id="transcript"></div>
         <div class="line interim" id="interim" hidden><div class="time">…</div><div class="body"><div class="orig"></div></div></div>
@@ -189,30 +192,30 @@ select:focus,input:focus{border-color:var(--accent)}
 
     <aside class="panel">
       <div class="phead">
-        <h2>📝 Notes en direct</h2>
-        <span class="pill mini">automatiques</span>
+        <h2 id="h2Notes">📝 Notes en direct</h2>
+        <span class="pill mini" id="notesAuto">automatiques</span>
         <span class="spacer"></span>
-        <span class="mini-hint">cliquez sur une note → phrase d’origine</span>
+        <span class="mini-hint" id="notesHint">cliquez sur une note → phrase d’origine</span>
       </div>
       <div class="notes-body" id="notesBody"></div>
       <div class="ai-box">
         <button class="btn ai" id="btnAi">✨ Générer les notes IA</button>
-        <span class="mini-hint">Optionnel : une clé API (OpenAI, OpenRouter, Groq…) dans « Réglages IA » donne un compte rendu rédigé par un modèle. Sans clé, les notes automatiques ci-dessus suffisent.</span>
+        <span class="mini-hint" id="aiHint">Optionnel : une clé API (OpenAI, OpenRouter, Groq…) dans « Réglages IA » donne un compte rendu rédigé par un modèle. Sans clé, les notes automatiques ci-dessus suffisent.</span>
       </div>
       <details class="ai-settings" id="aiSettings">
-        <summary>⚙️ Réglages IA (optionnel — la clé reste dans ce navigateur)</summary>
+        <summary id="aiSummary">⚙️ Réglages IA (optionnel — la clé reste dans ce navigateur)</summary>
         <div class="aigrid">
-          <div class="field"><label for="aiPreset">Fournisseur</label><select id="aiPreset"></select></div>
-          <div class="field"><label for="aiModel">Modèle</label><input type="text" id="aiModel" placeholder="gpt-4o-mini"></div>
-          <div class="field wide"><label for="aiUrl">URL de l’API (compatible OpenAI)</label><input type="text" id="aiUrl" placeholder="https://api.openai.com/v1/chat/completions"></div>
-          <div class="field wide"><label for="aiKey">Clé API (stockée seulement sur cet appareil)</label><input type="password" id="aiKey" placeholder="sk-…" autocomplete="off"></div>
+          <div class="field"><label for="aiPreset" id="lblPreset">Fournisseur</label><select id="aiPreset"></select></div>
+          <div class="field"><label for="aiModel" id="lblModel">Modèle</label><input type="text" id="aiModel" placeholder="gpt-4o-mini"></div>
+          <div class="field wide"><label for="aiUrl" id="lblUrl">URL de l’API (compatible OpenAI)</label><input type="text" id="aiUrl" placeholder="https://api.openai.com/v1/chat/completions"></div>
+          <div class="field wide"><label for="aiKey" id="lblKey">Clé API (stockée seulement sur cet appareil)</label><input type="password" id="aiKey" placeholder="sk-…" autocomplete="off"></div>
         </div>
       </details>
     </aside>
   </div>
 
   <div class="export">
-    <span class="lbl">Exporter</span>
+    <span class="lbl" id="exportLbl">Exporter</span>
     <button class="btn" id="btnCopy">📋 Copier (Markdown)</button>
     <button class="btn" id="btnMd">⬇ Markdown .md</button>
     <button class="btn" id="btnDoc">⬇ Word .doc</button>
@@ -220,7 +223,7 @@ select:focus,input:focus{border-color:var(--accent)}
     <button class="btn" id="btnTxt">⬇ Texte .txt</button>
   </div>
 
-  <p class="foot">
+  <p class="foot" id="foot">
     <b>À savoir.</b> Nimba Cicada fonctionne dans Google Chrome (ou Edge) sur ordinateur : la reconnaissance vocale utilise le service en ligne de Chrome et la traduction un service public en ligne (Google Translate, secours MyMemory) — une connexion Internet est donc nécessaire. La séance et la clé API éventuelle restent stockées uniquement dans ce navigateur. Les notes automatiques sont des repères (phrases retenues, détection de mots-clés et de verbes d’action) et ne remplacent pas la lecture de la transcription. Contrairement à l’application de bureau Cicada, le navigateur ne peut ni écouter directement le son d’un appel ni injecter une voix traduite dans un appel : l’interprète lit la traduction sur les haut-parleurs de cet appareil. Projet indépendant inspiré de wquguru/cicada, sans affiliation.
   </p>
 </main>
@@ -263,7 +266,7 @@ function dstLabel(){ var t = TARGETS.filter(function(x){return x[0]===settings.d
 function ttsLang(){ var t = TARGETS.filter(function(x){return x[0]===settings.dst;})[0]; return t ? t[2] : 'fr-FR'; }
 
 /* ---------- état ---------- */
-var settings = {src:'fr-FR', dst:'fr', voice:false, aiPreset:'openai', aiUrl:'https://api.openai.com/v1/chat/completions', aiModel:'gpt-4o-mini', aiKey:''};
+var settings = {src:'fr-FR', dst:'fr', voice:false, uiLang:'fr', aiPreset:'openai', aiUrl:'https://api.openai.com/v1/chat/completions', aiModel:'gpt-4o-mini', aiKey:''};
 var AI_PRESETS = {
   openai:     ['https://api.openai.com/v1/chat/completions', 'gpt-4o-mini'],
   openrouter: ['https://openrouter.ai/api/v1/chat/completions', 'openai/gpt-4o-mini'],
@@ -272,6 +275,24 @@ var AI_PRESETS = {
   deepseek:   ['https://api.deepseek.com/chat/completions', 'deepseek-chat'],
   ollama:     ['http://localhost:11434/v1/chat/completions', 'llama3.2']
 };
+
+
+/* ---------- interface multilingue (FR / RU / ZH) ---------- */
+var I18N = {"fr":{"docTitle":"Nimba Cicada — Sous-titres en direct, traduction et notes de réunion","metaDesc":"Nimba Cicada — sous-titres bilingues en direct, traduction, interprète et notes de réunion dans le navigateur.","brandSub":"Sous-titres bilingues en direct · Traduction · Notes de réunion","statusReady":"Prêt","statusListening":"Écoute en cours","statusPaused":"En pause","btnStart":"▶ Démarrer l’écoute","btnResume":"▶ Reprendre l’écoute","btnStop":"■ Arrêter","btnInterp":"🗣️ Interprète","tipInterp":"Maintenez le bouton enfoncé en parlant, puis relâchez : la traduction est lue à voix haute sur cet appareil.","tipVoice":"Utilisez un casque pour éviter que le micro reprenne la voix.","voiceText":"🔊 Lire les traductions à voix haute","btnDemo":"🧪 Exemple","tipDemo":"Charge une réunion d’exemple pour tester sans microphone.","btnNew":"🗑 Nouvelle séance","tipNew":"Efface la séance en cours et repart de zéro.","lblSrc":"Langue parlée","lblDst":"Traduire vers","compatBanner":"La reconnaissance vocale n’est pas disponible dans ce navigateur. Ouvrez cette page dans <b>Google Chrome</b> (ou Microsoft Edge) sur ordinateur pour l’écoute au micro. Le bouton « Exemple » reste utilisable.","h2Subs":"💬 Sous-titres en direct","chipHint":"micro → original + traduction","emptyTitle":"Prêt à sous-titrer","emptyText":"Cliquez sur <b>Démarrer l’écoute</b>, acceptez le microphone et parlez : chaque phrase s’affiche dans sa langue, puis en traduction. Sans micro, cliquez sur <b>Exemple</b> pour voir la démonstration.","h2Notes":"📝 Notes en direct","notesAuto":"automatiques","notesHint":"cliquez sur une note → phrase d’origine","btnAi":"✨ Générer les notes IA","aiHint":"Optionnel : une clé API (OpenAI, OpenRouter, Groq…) dans « Réglages IA » donne un compte rendu rédigé par un modèle. Sans clé, les notes automatiques ci-dessus suffisent.","aiSummary":"⚙️ Réglages IA (optionnel — la clé reste dans ce navigateur)","lblPreset":"Fournisseur","lblModel":"Modèle","lblUrl":"URL de l’API (compatible OpenAI)","lblKey":"Clé API (stockée seulement sur cet appareil)","aiOllama":"Ollama (local, sans clé)","aiCustom":"Personnalisé…","exportLbl":"Exporter","btnCopy":"📋 Copier (Markdown)","btnMd":"⬇ Markdown .md","btnDoc":"⬇ Word .doc","btnSrt":"⬇ Sous-titres .srt","btnTxt":"⬇ Texte .txt","foot":"<b>À savoir.</b> Nimba Cicada fonctionne dans Google Chrome (ou Edge) sur ordinateur : la reconnaissance vocale utilise le service en ligne de Chrome et la traduction un service public en ligne (Google Translate, secours MyMemory) — une connexion Internet est donc nécessaire. La séance et la clé API éventuelle restent stockées uniquement dans ce navigateur. Les notes automatiques sont des repères (phrases retenues, détection de mots-clés et de verbes d’action) et ne remplacent pas la lecture de la transcription. Contrairement à l’application de bureau Cicada, le navigateur ne peut ni écouter directement le son d’un appel ni injecter une voix traduite dans un appel : l’interprète lit la traduction sur les haut-parleurs de cet appareil. Projet indépendant inspiré de wquguru/cicada, sans affiliation.","trPending":"Traduction…","trUnavail":"Traduction indisponible","toastTrFail":"Traduction en ligne indisponible. Vérifiez la connexion Internet.","micStartErr":"Impossible de démarrer le microphone : ","errUnknown":"erreur inconnue","micDenied":"Microphone refusé ou bloqué. Cliquez sur l’icône 🎤 dans la barre d’adresse de Chrome pour l’autoriser, puis relancez l’écoute.","micNone":"Aucun microphone détecté sur cet appareil.","netFail":"La reconnaissance vocale de Chrome n’est pas joignable (réseau). Vérifiez la connexion Internet.","interpNoSr":"Interprète : reconnaissance vocale indisponible dans ce navigateur. Utilisez Google Chrome.","interpDenied":"Microphone refusé : autorisez-le pour utiliser l’interprète.","interpNet":"Interprète : reconnaissance vocale inaccessible (réseau).","interpSpeakNow":"🎤 Parlez maintenant…","aiNeedLines":"Il faut au moins quelques phrases transcrites pour générer les notes.","aiNeedUrl":"Indiquez l’URL de l’API dans Réglages IA.","aiNeedKey":"Entrez votre clé API dans Réglages IA (la clé reste dans ce navigateur).","aiWorking":"⏳ Rédaction des notes…","aiDone":"Notes IA générées.","aiEmpty":"réponse vide du modèle","aiNet":"requête bloquée ou réseau indisponible (vérifiez l’URL, la clé et la connexion ; certains fournisseurs refusent les appels depuis un navigateur)","aiUnavailPrefix":"Notes IA indisponibles : ","aiWriteIn":"Rédige en ","aiNotesTitle":"✨ Notes IA","aiPoints":"Points clés","aiDecisions":"Décisions","aiActions":"Actions","aiGlossary":"Glossaire","autoRefs":"Repères automatiques","secKeep":"⭐ À retenir","secDec":"✅ Décisions","secAct":"📌 Actions","secTopics":"🏷 Sujets","secTerms":"📖 Termes","notesEmpty":"Les notes se construisent pendant l’écoute : points clés, décisions, actions, sujets et termes importants. Cliquez sur une note pour revenir à la phrase d’origine.","notesWait":"Continuez l’écoute : les repères (décisions, actions, mots-clés) apparaissent dès que plusieurs phrases sont transcrites.","exMdTitle":"# Compte rendu de réunion — Nimba Cicada","exDatePrefix":"_Le ","exDur":" · Durée : ","exDurShort":" · Durée ","exNotesIA":"## Notes IA","exSubjects":"**Sujets :** ","exTerms":"**Termes :** ","exRef":" [réf. ","exDue":" (échéance : ","exTranscr":"## Transcription bilingue","exTxtTitle":"Nimba Cicada — compte rendu","exDocH1":"<h1>Compte rendu de réunion — Nimba Cicada</h1><p class=\"meta\">","exSubjectsHtml":"<p><b>Sujets :</b> ","exSubjectsHtmlEnd":"</p>","exRefHtml":" <span class=\"ref\">[réf. ","exDueHtml":" (échéance : ","exH2Notes":"<h2>Notes IA</h2>","exH3Points":"<h3>Points clés</h3>","exH3Dec":"<h3>Décisions</h3>","exH3Act":"<h3>Actions</h3>","exH3Gloss":"<h3>Glossaire</h3>","exH2Auto":"<h2>Repères automatiques</h2>","exH2Transcr":"<h2>Transcription bilingue</h2>","exFileSaved":"Fichier {name} généré.","exDlFail":"Téléchargement impossible dans ce navigateur.","exNothing":"Rien à exporter pour le moment : lancez l’écoute ou cliquez sur Exemple.","toastCopied":"Compte rendu copié (Markdown).","toastCopyFail":"Copie refusée par le navigateur. Utilisez plutôt les boutons de téléchargement.","toastNoSrt":"Aucune ligne à exporter en sous-titres.","toastDemo":"Exemple chargé : traductions et notes se remplissent.","confirmNew":"Effacer la séance en cours (transcription et notes) ?","toastNew":"Nouvelle séance.","toastLang":"Langue parlée : {lang}.","toastStopped":"Séance arrêtée — vous pouvez exporter ou relancer l’écoute.","mdKeep":"À retenir"},"ru":{"docTitle":"Nimba Cicada — Субтитры, перевод и заметки совещаний в реальном времени","metaDesc":"Nimba Cicada — синхронные двуязычные субтитры, перевод, переводчик-голос и заметки совещаний прямо в браузере.","brandSub":"Двуязычные субтитры в реальном времени · Перевод · Заметки совещания","statusReady":"Готово","statusListening":"Идёт прослушивание","statusPaused":"Пауза","btnStart":"▶ Начать прослушивание","btnResume":"▶ Продолжить","btnStop":"■ Остановить","btnInterp":"🗣️ Переводчик","tipInterp":"Удерживайте кнопку нажатой, говоря в микрофон, затем отпустите — перевод будет озвучен на этом устройстве.","tipVoice":"Используйте гарнитуру, чтобы микрофон не захватывал озвучивание.","voiceText":"🔊 Озвучивать перевод","btnDemo":"🧪 Пример","tipDemo":"Загружает пример совещания для проверки без микрофона.","btnNew":"🗑 Новая сессия","tipNew":"Очищает текущую сессию и начинает заново.","lblSrc":"Язык речи","lblDst":"Переводить на","compatBanner":"Распознавание речи недоступно в этом браузере. Откройте эту страницу в <b>Google Chrome</b> (или Microsoft Edge) на компьютере, чтобы работать с микрофоном. Кнопка «Пример» по-прежнему работает.","h2Subs":"💬 Субтитры в реальном времени","chipHint":"микрофон → оригинал + перевод","emptyTitle":"Готово к субтитрам","emptyText":"Нажмите <b>«Начать прослушивание»</b>, разрешите доступ к микрофону и говорите: каждая фраза появится сначала на языке оригинала, затем в переводе. Нет микрофона? Нажмите <b>«Пример»</b>, чтобы увидеть демонстрацию.","h2Notes":"📝 Заметки в реальном времени","notesAuto":"автоматически","notesHint":"нажмите на заметку → исходная фраза","btnAi":"✨ Составить заметки с ИИ","aiHint":"Необязательно: API-ключ (OpenAI, OpenRouter, Groq…) в разделе «Настройки ИИ» позволяет модели составить связный отчёт. Без ключа достаточно автоматических заметок выше.","aiSummary":"⚙️ Настройки ИИ (необязательно — ключ хранится только в этом браузере)","lblPreset":"Поставщик","lblModel":"Модель","lblUrl":"URL API (совместимый с OpenAI)","lblKey":"API-ключ (хранится только на этом устройстве)","aiOllama":"Ollama (локально, без ключа)","aiCustom":"Свой вариант…","exportLbl":"Экспорт","btnCopy":"📋 Копировать (Markdown)","btnMd":"⬇ Markdown .md","btnDoc":"⬇ Word .doc","btnSrt":"⬇ Субтитры .srt","btnTxt":"⬇ Текст .txt","foot":"<b>Что важно знать.</b> Nimba Cicada работает в Google Chrome (или Edge) на компьютере: распознавание речи использует онлайн-службу Chrome, а перевод — публичную онлайн-службу (Google Translate, резервная MyMemory), поэтому нужен доступ в Интернет. Сессия и возможный API-ключ хранятся только в этом браузере. Автоматические заметки — это опорные ориентиры (отобранные фразы, поиск по ключевым словам и глаголам действия); они не заменяют чтение стенограммы. В отличие от настольного приложения Cicada, браузер не может напрямую слушать звук звонка или встраивать переведённый голос в звонок: переводчик озвучивает перевод через динамики этого устройства. Независимый проект, вдохновлённый wquguru/cicada, без официальной связи с ним.","trPending":"Перевод…","trUnavail":"Перевод недоступен","toastTrFail":"Онлайн-перевод недоступен. Проверьте подключение к Интернету.","micStartErr":"Не удалось запустить микрофон: ","errUnknown":"неизвестная ошибка","micDenied":"Микрофон отключён или заблокирован. Нажмите значок 🎤 в адресной строке Chrome, разрешите доступ и снова запустите прослушивание.","micNone":"На этом устройстве не обнаружен микрофон.","netFail":"Служба распознавания речи Chrome недоступна (сеть). Проверьте подключение к Интернету.","interpNoSr":"Переводчик: распознавание речи недоступно в этом браузере. Используйте Google Chrome.","interpDenied":"Микрофон запрещён: разрешите доступ, чтобы пользоваться переводчиком.","interpNet":"Переводчик: распознавание речи недоступно (сеть).","interpSpeakNow":"🎤 Говорите…","aiNeedLines":"Для составления заметок нужно хотя бы несколько распознанных фраз.","aiNeedUrl":"Укажите URL API в разделе «Настройки ИИ».","aiNeedKey":"Введите API-ключ в разделе «Настройки ИИ» (ключ остаётся в этом браузере).","aiWorking":"⏳ Составление заметок…","aiDone":"Заметки ИИ готовы.","aiEmpty":"пустой ответ модели","aiNet":"запрос заблокирован или сеть недоступна (проверьте URL, ключ и подключение; некоторые провайдеры не принимают запросы из браузера)","aiUnavailPrefix":"Заметки ИИ недоступны: ","aiWriteIn":"Пиши на языке: ","aiNotesTitle":"✨ Заметки ИИ","aiPoints":"Ключевые моменты","aiDecisions":"Решения","aiActions":"Задачи","aiGlossary":"Глоссарий","autoRefs":"Автоматические ориентиры","secKeep":"⭐ Главное","secDec":"✅ Решения","secAct":"📌 Задачи","secTopics":"🏷 Темы","secTerms":"📖 Термины","notesEmpty":"Заметки формируются во время прослушивания: главное, решения, задачи, темы и важные термины. Нажмите на заметку, чтобы вернуться к исходной фразе.","notesWait":"Продолжайте прослушивание: ориентиры (решения, задачи, ключевые слова) появятся, когда будет распознано несколько фраз.","exMdTitle":"# Протокол совещания — Nimba Cicada","exDatePrefix":"_Дата: ","exDur":" · Длительность: ","exDurShort":" · Длительность ","exNotesIA":"## Заметки ИИ","exSubjects":"**Темы:** ","exTerms":"**Термины:** ","exRef":" [ссылка ","exDue":" (срок: ","exTranscr":"## Двуязычная стенограмма","exTxtTitle":"Nimba Cicada — протокол","exDocH1":"<h1>Протокол совещания — Nimba Cicada</h1><p class=\"meta\">","exSubjectsHtml":"<p><b>Темы:</b> ","exSubjectsHtmlEnd":"</p>","exRefHtml":" <span class=\"ref\">[ссылка ","exDueHtml":" (срок: ","exH2Notes":"<h2>Заметки ИИ</h2>","exH3Points":"<h3>Ключевые моменты</h3>","exH3Dec":"<h3>Решения</h3>","exH3Act":"<h3>Задачи</h3>","exH3Gloss":"<h3>Глоссарий</h3>","exH2Auto":"<h2>Автоматические ориентиры</h2>","exH2Transcr":"<h2>Двуязычная стенограмма</h2>","exFileSaved":"Файл {name} создан.","exDlFail":"Скачивание невозможно в этом браузере.","exNothing":"Нечего экспортировать: запустите прослушивание или нажмите «Пример».","toastCopied":"Протокол скопирован (Markdown).","toastCopyFail":"Браузер запретил копирование. Используйте кнопки скачивания.","toastNoSrt":"Нет строк для экспорта субтитров.","toastDemo":"Пример загружен: переводы и заметки заполняются.","confirmNew":"Удалить текущую сессию (стенограмма и заметки)?","toastNew":"Новая сессия.","toastLang":"Язык речи: {lang}.","toastStopped":"Сессия остановлена — можно экспортировать или продолжить прослушивание.","mdKeep":"Главное"},"zh":{"docTitle":"Nimba Cicada — 实时双语字幕、翻译与会议纪要","metaDesc":"Nimba Cicada — 在浏览器中实时显示双语字幕、翻译、口译与会议纪要。","brandSub":"实时双语字幕 · 翻译 · 会议纪要","statusReady":"就绪","statusListening":"正在收听","statusPaused":"已暂停","btnStart":"▶ 开始收听","btnResume":"▶ 继续收听","btnStop":"■ 停止","btnInterp":"🗣️ 口译","tipInterp":"按住按钮对着麦克风说话，然后松开：译文将在本设备上朗读。","tipVoice":"建议佩戴耳机，避免麦克风录到朗读声。","voiceText":"🔊 朗读翻译","btnDemo":"🧪 示例","tipDemo":"加载示例会议，无需麦克风即可测试。","btnNew":"🗑 新建会议","tipNew":"清除当前会议并重新开始。","lblSrc":"所说语言","lblDst":"翻译为","compatBanner":"此浏览器不支持语音识别。请在电脑上用 <b>Google Chrome</b>（或 Microsoft Edge）打开本页以使用麦克风。“示例”按钮仍可使用。","h2Subs":"💬 实时字幕","chipHint":"麦克风 → 原文 + 译文","emptyTitle":"准备就绪，等待字幕","emptyText":"点击<b>“开始收听”</b>，允许使用麦克风后开口说话：每句话会先以原语言显示，再显示译文。没有麦克风？点击<b>“示例”</b>查看演示。","h2Notes":"📝 实时纪要","notesAuto":"自动生成","notesHint":"点击纪要条目 → 定位原句","btnAi":"✨ 生成 AI 纪要","aiHint":"可选：在“AI 设置”中填入 API 密钥（OpenAI、OpenRouter、Groq 等），即可由模型生成会议纪要。不填密钥时，上方自动纪要已足够。","aiSummary":"⚙️ AI 设置（可选 — 密钥仅保存在本浏览器）","lblPreset":"服务商","lblModel":"模型","lblUrl":"API 地址（兼容 OpenAI）","lblKey":"API 密钥（仅保存在本设备）","aiOllama":"Ollama（本地，无需密钥）","aiCustom":"自定义…","exportLbl":"导出","btnCopy":"📋 复制（Markdown）","btnMd":"⬇ Markdown .md","btnDoc":"⬇ Word .doc","btnSrt":"⬇ 字幕 .srt","btnTxt":"⬇ 文本 .txt","foot":"<b>须知。</b>Nimba Cicada 可在电脑上的 Google Chrome（或 Edge）中运行：语音识别使用 Chrome 的在线服务，翻译使用公共在线服务（Google Translate，备用 MyMemory），因此需要联网。会议记录和可选的 API 密钥仅保存在本浏览器中。自动纪要只是提示（挑出的句子、关键词和动作词识别），不能替代阅读文字记录。与 Cicada 桌面应用不同，浏览器无法直接聆听通话声音，也无法把翻译后的语音送入通话：口译功能仅在本设备的扬声器上朗读译文。本项目为独立作品，灵感来自 wquguru/cicada，与其无隶属关系。","trPending":"翻译中…","trUnavail":"无法翻译","toastTrFail":"在线翻译不可用，请检查网络连接。","micStartErr":"无法启动麦克风：","errUnknown":"未知错误","micDenied":"麦克风被拒绝或已屏蔽。请点击 Chrome 地址栏中的 🎤 图标允许访问，然后重新开始收听。","micNone":"未检测到麦克风。","netFail":"无法连接 Chrome 语音识别服务（网络）。请检查网络连接。","interpNoSr":"口译：此浏览器不支持语音识别，请使用 Google Chrome。","interpDenied":"麦克风被拒绝：请允许使用麦克风后再使用口译功能。","interpNet":"口译：语音识别无法连接（网络）。","interpSpeakNow":"🎤 请说话…","aiNeedLines":"至少需要几句已转写的发言才能生成纪要。","aiNeedUrl":"请在“AI 设置”中填写 API 地址。","aiNeedKey":"请在“AI 设置”中输入 API 密钥（密钥仅保存在本浏览器）。","aiWorking":"⏳ 正在生成纪要…","aiDone":"AI 纪要已生成。","aiEmpty":"模型返回为空","aiNet":"请求被拦截或网络不可用（请检查地址、密钥和网络；部分供应商不接受浏览器端调用）","aiUnavailPrefix":"AI 纪要不可用：","aiWriteIn":"请用以下语言撰写：","aiNotesTitle":"✨ AI 纪要","aiPoints":"要点","aiDecisions":"决定","aiActions":"行动项","aiGlossary":"术语表","autoRefs":"自动提示","secKeep":"⭐ 要点","secDec":"✅ 决定","secAct":"📌 行动项","secTopics":"🏷 主题","secTerms":"📖 术语","notesEmpty":"纪要会随收听逐步生成：要点、决定、行动项、主题和重要术语。点击条目可跳回原句。","notesWait":"请继续收听：转写了几句之后，提示（决定、行动项、关键词）就会陆续出现。","exMdTitle":"# 会议纪要 — Nimba Cicada","exDatePrefix":"_日期：","exDur":" · 时长：","exDurShort":" · 时长 ","exNotesIA":"## AI 纪要","exSubjects":"**主题：**","exTerms":"**术语：**","exRef":" [出处 ","exDue":"（截止：","exTranscr":"## 双语文字记录","exTxtTitle":"Nimba Cicada — 会议纪要","exDocH1":"<h1>会议纪要 — Nimba Cicada</h1><p class=\"meta\">","exSubjectsHtml":"<p><b>主题：</b>","exSubjectsHtmlEnd":"</p>","exRefHtml":" <span class=\"ref\">[出处 ","exDueHtml":"（截止：","exH2Notes":"<h2>AI 纪要</h2>","exH3Points":"<h3>要点</h3>","exH3Dec":"<h3>决定</h3>","exH3Act":"<h3>行动项</h3>","exH3Gloss":"<h3>术语表</h3>","exH2Auto":"<h2>自动提示</h2>","exH2Transcr":"<h2>双语文字记录</h2>","exFileSaved":"已生成文件 {name}。","exDlFail":"此浏览器无法下载。","exNothing":"暂无可导出的内容：请开始收听或点击“示例”。","toastCopied":"已复制纪要（Markdown）。","toastCopyFail":"浏览器拒绝复制，请改用下载按钮。","toastNoSrt":"没有可导出为字幕的行。","toastDemo":"示例已加载：译文和纪要正在生成。","confirmNew":"要清除当前会议（文字记录和纪要）吗？","toastNew":"已新建会议。","toastLang":"所说语言：{lang}。","toastStopped":"已停止收听 — 可以导出或重新开始收听。","mdKeep":"要点"}};
+function T(k, a){
+  var d = I18N[settings.uiLang] || I18N.fr;
+  var s = (d[k] !== undefined) ? d[k] : I18N.fr[k];
+  if(s === undefined) return k;
+  if(a) for(var key in a) s = s.split('{' + key + '}').join(a[key]);
+  return s;
+}
+function uiLocale(){ return settings.uiLang === 'ru' ? 'ru-RU' : settings.uiLang === 'zh' ? 'zh-CN' : 'fr-FR'; }
+function countLabel(n){
+  var l = settings.uiLang;
+  if(l === 'zh') return n + ' 条发言';
+  if(l === 'ru'){ var m100 = n % 100, m10 = n % 10; var w = (m100 >= 11 && m100 <= 14) ? 'реплик' : (m10 === 1 ? 'реплика' : (m10 >= 2 && m10 <= 4 ? 'реплики' : 'реплик')); return n + ' ' + w; }
+  return n + (n > 1 ? ' interventions' : ' intervention');
+}
 
 var lines = [];        // {id,t,text,tr,trFail,src,you,speakAfter}
 var nextId = 1;
@@ -315,13 +336,13 @@ function lineEl(l){
   var orig = document.createElement('div'); orig.className = 'orig'; orig.textContent = l.text; orig.lang = base(l.src) || 'fr';
   body.appendChild(orig);
   if(l.tr === null && l.tr !== ''){
-    var p = document.createElement('div'); p.className = 'tr pending'; p.textContent = 'Traduction…'; body.appendChild(p);
+    var p = document.createElement('div'); p.className = 'tr pending'; p.textContent = T('trPending'); body.appendChild(p);
   } else if(l.tr){
     var tr = document.createElement('div'); tr.className = 'tr'; tr.lang = base(settings.dst);
     var tag = document.createElement('span'); tag.className = 'langtag'; tag.textContent = dstShort();
     tr.appendChild(tag); tr.appendChild(document.createTextNode(' ' + l.tr)); body.appendChild(tr);
   } else if(l.trFail){
-    var f = document.createElement('div'); f.className = 'tr failed'; f.textContent = 'Traduction indisponible'; body.appendChild(f);
+    var f = document.createElement('div'); f.className = 'tr failed'; f.textContent = T('trUnavail'); body.appendChild(f);
   }
   div.appendChild(time); div.appendChild(body);
   return div;
@@ -350,7 +371,7 @@ function showInterim(txt){
 
 function updateEmpty(){ $('emptyState').hidden = lines.length > 0; }
 function updateCounters(){
-  $('lineCount').textContent = lines.length + (lines.length > 1 ? ' interventions' : ' intervention');
+  $('lineCount').textContent = countLabel(lines.length);
   $('detectedChip').hidden = !detectedLang;
   $('detectedChip').textContent = '🌐 ' + langName(detectedLang);
 }
@@ -439,7 +460,7 @@ async function pump(){
       if(l.tr && (settings.voice || l.speakAfter)) speak(l.tr, ttsLang());
     } else {
       l.trFail = true;
-      if(!trWarned){ trWarned = true; toast('Traduction en ligne indisponible. Vérifiez la connexion Internet.'); setTimeout(function(){ trWarned = false; }, 20000); }
+      if(!trWarned){ trWarned = true; toast(T('toastTrFail')); setTimeout(function(){ trWarned = false; }, 20000); }
       if(l.speakAfter) speak(l.text, ttsLang());
     }
     refreshLine(l); scheduleNotes(); saveSoon();
@@ -492,23 +513,38 @@ var STOP = new Set(([
 'the a an and or but so if then than that this these those i you he she it we they me him her us them my your his its our their mine yours ours theirs is are was were be been being am have has had having do does did done will would shall should can could may might must not no yes of to in on at for with about from by as into over after before between under again further once here there when where why how all any both each few more most other some such only own same too very just don now up out off down got get like okay thank thanks hello hi welcome everyone everybody lets well really thing things going gonna want wants need needs know think see say said says tell told ask asked give gave take took come came go went make made look looked use used find found seems feel try leave call called',
 'и в во не что он на я с со как а то все она так его но да ты к у же вы за бы по только ее мне было вот от меня еще нет о из ему теперь когда даже ну вдруг ли если уже или ни быть был него до вас нибудь опять уж вам сказал ведь там потом себя ничего ей может они тут где есть надо ней для мы тебя их чем была сам чтоб без будто чего раз тоже себе под будет ж тогда кто этот того потому этого какой совсем ним здесь этом один почти мой тем чтобы нее сейчас были куда зачем всех никогда можно при наконец два об другой хоть после над больше тот через эти нас про всего них какая много разве три это'
 ].join(' ')).split(/\s+/));
+['этот','этого','также','только','сейчас','можно','нужно','надо','будет','были','очень','чтобы','когда','тогда','такой','какие','через','после','перед','более','менее','который','которая','которые','свой','свои','себя','вам','нас','вас','уже','ещё','еще'].forEach(function(w){ STOP.add(w); });
+['我们','你们','他们','什么','因为','所以','但是','然后','现在','今天','明天','大家','怎么','这个','那个','可以','没有','自己','时候','已经','还是','就是','这样','如果','知道','一下','这些','那些','以及','关于','进行','一个','不是'].forEach(function(w){ STOP.add(w); });
+'的了是在我有和就不人都一也在上说要去你会着没好看这那我们他们可以什么因为所以但是然后现在今天明天大家怎么这个那个'.split('').forEach(function(c){ STOP.add(c); });
 
-var DEC = /(?<![\p{L}])(d[ée]cid[ée]s?|d[ée]cision|on a choisi|avons choisi|valid[ée]e?s?|approuv[ée]e?s?|adopt[ée]e?s?|retenu|retenons|tranch[ée]e?s?|we decided|decided|agreed|approved|let'?s go with|we'?ll go with|final answer|resolved|решено|решили)(?![\p{L}])/iu;
-var ACT = /(?<![\p{L}])(il faut|il faudra|on doit|on devra|vous devez|tu dois|je vais|je dois|on va|nous allons|à faire|à pr[ée]voir|pr[ée]voir|envoyer|envoie|pr[ée]parer|pr[ée]pare|relancer|appeler|v[ée]rifier|v[ée]rifie|corriger|terminer|livrer|rappeler|planifier|mettre en place|todo|to-?do|action item|i will|i'?ll|we will|we'?ll|you must|must|need to|needs to|have to|has to|send|prepare|schedule|check|verify|plan|organize|organise|follow up|book|call)(?![\p{L}])/iu;
-var IMP = /\b(important|essentiel|cl[ée]s?|retenir|priorit[ée]|objectif|r[ée]sultat|budget|d[ée]cision|d[ée]cid|valid|approuv|planning|date|lancement|livraison|risque|probl[èe]me|urgent|key|goal|main|critical|deadline|launch|risk)\b/i;
+var DEC = /(?<![\p{L}])(d[ée]cid[ée]s?|d[ée]cision|on a choisi|avons choisi|valid[ée]e?s?|approuv[ée]e?s?|adopt[ée]e?s?|retenu|retenons|tranch[ée]e?s?|we decided|decided|agreed|approved|let'?s go with|we'?ll go with|final answer|resolved|решено|решили|договорились|утвердили|приняли|согласовали)(?![\p{L}])/iu;
+var DEC_CJK = /决定|定了|就这么办|通过|批准|同意|采用|确定/;
+function isDecision(t){ return DEC.test(t) || DEC_CJK.test(t); }
+var ACT = /(?<![\p{L}])(il faut|il faudra|on doit|on devra|vous devez|tu dois|je vais|je dois|on va|nous allons|à faire|à pr[ée]voir|pr[ée]voir|envoyer|envoie|pr[ée]parer|pr[ée]pare|relancer|appeler|v[ée]rifier|v[ée]rifie|corriger|terminer|livrer|rappeler|planifier|mettre en place|todo|to-?do|action item|i will|i'?ll|we will|we'?ll|you must|must|need to|needs to|have to|has to|send|prepare|schedule|check|verify|plan|organize|organise|follow up|book|call|нужно|надо|должен|должна|должны|следует|отправить|подготовить|проверить|сделать|напомнить|запланировать|связаться|позвонить|написать|обеспечить|организовать)(?![\p{L}])/iu;
+var ACT_CJK = /需要|应该|必须|负责|安排|准备|检查|确认|发送|提交|完成|跟进|联系|截止|下周|明天|之前/;
+function isAction(t){ return ACT.test(t) || ACT_CJK.test(t); }
+var IMP = /important|essentiel|cl[ée]s?|retenir|priorit[ée]|objectif|r[ée]sultat|budget|d[ée]cision|d[ée]cid|valid|approuv|planning|date|lancement|livraison|risque|probl[èe]me|urgent|key|goal|main|critical|deadline|launch|risk|важн|главн|ключев|цель|цели|срок|запуск|бюджет|решени|риск|план|关键|重要|目标|预算|决定|风险|期限|发布|上线|核心/i;
 
+function tooShort(w){ return /[\u3400-\u9fff]/.test(w) ? w.length < 2 : w.length < 4; }
+function wordsOf(t){
+  var low = String(t || '').toLowerCase();
+  if(/[\u3400-\u9fff]/.test(low) && window.Intl && Intl.Segmenter){
+    try{ var seg = new Intl.Segmenter('zh', {granularity:'word'}), out = [], it = seg.segment(low); for (var s of it){ if(s.isWordLike) out.push(s.segment); } if(out.length) return out; }catch(e){}
+  }
+  return low.match(/[\p{L}\p{N}]+/gu) || [];
+}
 function computeNotes(){
   var freq = new Map();
   lines.forEach(function(l){
-    var ws = (dispOf(l).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []);
-    ws.forEach(function(w){ if(w.length < 4 || STOP.has(w) || /^\d+$/.test(w)) return; freq.set(w, (freq.get(w)||0) + 1); });
+    var ws = wordsOf(dispOf(l));
+    ws.forEach(function(w){ if(tooShort(w) || STOP.has(w) || /^\d+$/.test(w)) return; freq.set(w, (freq.get(w)||0) + 1); });
   });
   var keywords = Array.from(freq.entries()).filter(function(x){ return x[1] >= 2; })
     .sort(function(a,b){ return b[1]-a[1] || b[0].length-a[0].length; }).slice(0, 8);
 
   var scored = lines.map(function(l){
     var txt = dispOf(l);
-    var ws = (txt.toLowerCase().match(/[\p{L}]+/gu) || []).filter(function(w){ return w.length >= 4 && !STOP.has(w); });
+    var ws = wordsOf(txt).filter(function(w){ return !tooShort(w) && !STOP.has(w); });
     if(ws.length < 4) return {id:l.id, s:0};
     var s = 0; ws.forEach(function(w){ s += Math.min(freq.get(w)||0, 6); });
     s = s / Math.sqrt(ws.length);
@@ -517,12 +553,12 @@ function computeNotes(){
   }).filter(function(x){ return x.s > 0; }).sort(function(a,b){ return b.s-a.s; }).slice(0, 3)
     .sort(function(a,b){ return a.id-b.id; }).map(function(x){ return x.id; });
 
-  var decisions = lines.filter(function(l){ return DEC.test(l.text) || DEC.test(dispOf(l)); }).map(function(l){ return l.id; }).slice(0, 20);
-  var actions = lines.filter(function(l){ return ACT.test(l.text) || ACT.test(dispOf(l)); }).map(function(l){ return l.id; }).slice(0, 20);
+  var decisions = lines.filter(function(l){ return isDecision(l.text) || isDecision(dispOf(l)); }).map(function(l){ return l.id; }).slice(0, 20);
+  var actions = lines.filter(function(l){ return isAction(l.text) || isAction(dispOf(l)); }).map(function(l){ return l.id; }).slice(0, 20);
 
   var names = new Map();
   lines.forEach(function(l){
-    var sents = l.text.split(/(?<=[.!?…])\s+/);
+    var sents = l.text.split(/(?<=[.!?…。！？])\s*/).filter(Boolean);
     sents.forEach(function(sn){
       var ws = sn.match(/[\p{L}][\p{L}'’-]*/gu) || [];
       ws.forEach(function(w, i){
@@ -563,7 +599,7 @@ function jumpTo(id){
 
 function renderAiBlock(){
   var wrap = document.createElement('div'); wrap.className = 'aibox';
-  var h = document.createElement('h3'); h.className = 'aih'; h.textContent = '✨ Notes IA' + (aiGeneratedAt ? ' · ' + fmt(aiGeneratedAt) : ''); wrap.appendChild(h);
+  var h = document.createElement('h3'); h.className = 'aih'; h.textContent = T('aiNotesTitle') + (aiGeneratedAt ? ' · ' + fmt(aiGeneratedAt) : ''); wrap.appendChild(h);
   if(aiNotes.titre){ var t = document.createElement('div'); t.className = 'ai-title'; t.textContent = aiNotes.titre; wrap.appendChild(t); }
   if(aiNotes.resume){ var p = document.createElement('p'); p.className = 'ai-resume'; p.textContent = aiNotes.resume; wrap.appendChild(p); }
   if(aiNotes.sujets && aiNotes.sujets.length){
@@ -572,17 +608,17 @@ function renderAiBlock(){
     wrap.appendChild(c);
   }
   function sub(title){ var d = document.createElement('div'); d.className = 'ai-sub'; d.textContent = title; wrap.appendChild(d); }
-  if(aiNotes.points && aiNotes.points.length){ sub('Points clés'); aiNotes.points.forEach(function(p){ wrap.appendChild(noteButton(p.texte, p.ref)); }); }
-  if(aiNotes.decisions && aiNotes.decisions.length){ sub('Décisions'); aiNotes.decisions.forEach(function(p){ wrap.appendChild(noteButton(p.texte, p.ref)); }); }
+  if(aiNotes.points && aiNotes.points.length){ sub(T('aiPoints')); aiNotes.points.forEach(function(p){ wrap.appendChild(noteButton(p.texte, p.ref)); }); }
+  if(aiNotes.decisions && aiNotes.decisions.length){ sub(T('aiDecisions')); aiNotes.decisions.forEach(function(p){ wrap.appendChild(noteButton(p.texte, p.ref)); }); }
   if(aiNotes.actions && aiNotes.actions.length){
-    sub('Actions');
+    sub(T('aiActions'));
     aiNotes.actions.forEach(function(a){
       var txt = a.tache + (a.qui ? ' — ' + a.qui : '') + (a.echeance ? ' · ' + a.echeance : '');
       wrap.appendChild(noteButton(txt, a.ref));
     });
   }
   if(aiNotes.glossaire && aiNotes.glossaire.length){
-    sub('Glossaire');
+    sub(T('aiGlossary'));
     var dl = document.createElement('div'); dl.className = 'chips';
     aiNotes.glossaire.forEach(function(g){
       var ch = document.createElement('span'); ch.className = 'chip';
@@ -599,12 +635,12 @@ function renderNotes(){
   if(!lines.length && !aiNotes){
     var d = document.createElement('div'); d.className = 'empty small';
     var ic = document.createElement('div'); ic.className = 'emoji'; ic.textContent = '📝';
-    var tx = document.createElement('div'); tx.textContent = 'Les notes se construisent pendant l’écoute : points clés, décisions, actions, sujets et termes importants. Cliquez sur une note pour revenir à la phrase d’origine.';
+    var tx = document.createElement('div'); tx.textContent = T('notesEmpty');
     d.appendChild(ic); d.appendChild(tx); nb.appendChild(d); return;
   }
   if(aiNotes) nb.appendChild(renderAiBlock());
   if(lines.length){
-    if(aiNotes){ var sep = document.createElement('div'); sep.className = 'nsep'; sep.textContent = 'Repères automatiques'; nb.appendChild(sep); }
+    if(aiNotes){ var sep = document.createElement('div'); sep.className = 'nsep'; sep.textContent = T('autoRefs'); nb.appendChild(sep); }
     var n = computeNotes();
     var any = false;
     function listSec(title, items){
@@ -617,13 +653,13 @@ function renderNotes(){
       items.forEach(function(id){ var l = byId(id); if(l) s.appendChild(noteButton(dispOf(l), id)); });
       nb.appendChild(s);
     }
-    listSec('⭐ À retenir', n.highlights);
-    listSec('✅ Décisions', n.decisions);
-    listSec('📌 Actions', n.actions);
+    listSec(T('secKeep'), n.highlights);
+    listSec(T('secDec'), n.decisions);
+    listSec(T('secAct'), n.actions);
     if(n.keywords.length){
       any = true;
       var s1 = document.createElement('section'); s1.className = 'nsec';
-      var h1 = document.createElement('h3'); h1.textContent = '🏷 Sujets'; s1.appendChild(h1);
+      var h1 = document.createElement('h3'); h1.textContent = T('secTopics'); s1.appendChild(h1);
       var cc = document.createElement('div'); cc.className = 'chips';
       n.keywords.forEach(function(kw){
         var ch = document.createElement('span'); ch.className = 'chip'; ch.textContent = kw[0];
@@ -634,7 +670,7 @@ function renderNotes(){
     if(n.glossary.length){
       any = true;
       var s2 = document.createElement('section'); s2.className = 'nsec';
-      var h2 = document.createElement('h3'); h2.textContent = '📖 Termes'; s2.appendChild(h2);
+      var h2 = document.createElement('h3'); h2.textContent = T('secTerms'); s2.appendChild(h2);
       var c2 = document.createElement('div'); c2.className = 'chips';
       n.glossary.forEach(function(gw){
         var ch2 = document.createElement('span'); ch2.className = 'chip'; ch2.textContent = gw[0];
@@ -644,7 +680,7 @@ function renderNotes(){
     }
     if(!any){
       var nn = document.createElement('div'); nn.className = 'mini-hint'; nn.style.padding = '6px 2px';
-      nn.textContent = 'Continuez l’écoute : les repères (décisions, actions, mots-clés) apparaissent dès que plusieurs phrases sont transcrites.';
+      nn.textContent = T('notesWait');
       nb.appendChild(nn);
     }
   }
@@ -658,12 +694,12 @@ var wantListen = false;
 function updateStatus(){
   var pill = $('statusPill'), txt = $('statusText');
   pill.classList.remove('listening','paused');
-  if(phase === 'listening'){ pill.classList.add('listening'); txt.textContent = 'Écoute en cours'; }
-  else if(phase === 'paused'){ pill.classList.add('paused'); txt.textContent = 'En pause'; }
-  else { txt.textContent = 'Prêt'; }
+  if(phase === 'listening'){ pill.classList.add('listening'); txt.textContent = T('statusListening'); }
+  else if(phase === 'paused'){ pill.classList.add('paused'); txt.textContent = T('statusPaused'); }
+  else { txt.textContent = T('statusReady'); }
   $('btnStart').hidden = (phase === 'listening');
   $('btnStop').hidden = (phase === 'idle');
-  $('btnStart').textContent = phase === 'paused' ? '▶ Reprendre l’écoute' : '▶ Démarrer l’écoute';
+  $('btnStart').textContent = phase === 'paused' ? T('btnResume') : T('btnStart');
   $('timer').textContent = fmt(elapsed());
 }
 
@@ -679,7 +715,7 @@ function startRec(){
     r.start();
   }catch(err){
     rec = null;
-    toast('Impossible de démarrer le microphone : ' + (err && err.message ? err.message : 'erreur inconnue'));
+    toast(T('micStartErr') + (err && err.message ? err.message : T('errUnknown')));
     phase = 'idle'; wantListen = false; updateStatus();
   }
 }
@@ -710,12 +746,12 @@ function onRecError(ev){
     if(phase === 'listening' && listenStart){ activeMs += Date.now() - listenStart; }
     listenStart = null; phase = 'idle';
     updateStatus();
-    toast('Microphone refusé ou bloqué. Cliquez sur l’icône 🎤 dans la barre d’adresse de Chrome pour l’autoriser, puis relancez l’écoute.');
+    toast(T('micDenied'));
   } else if(e === 'audio-capture'){
     wantListen = false; phase = 'idle'; listenStart = null; updateStatus();
-    toast('Aucun microphone détecté sur cet appareil.');
+    toast(T('micNone'));
   } else if(e === 'network'){
-    if(Date.now() - errWarnAt > 15000){ errWarnAt = Date.now(); toast('La reconnaissance vocale de Chrome n’est pas joignable (réseau). Vérifiez la connexion Internet.'); }
+    if(Date.now() - errWarnAt > 15000){ errWarnAt = Date.now(); toast(T('netFail')); }
   }
   /* no-speech, aborted : simples interruptions, la reprise est automatique */
 }
@@ -760,7 +796,7 @@ setInterval(function(){
 function interpDown(e){
   if(e && e.preventDefault) e.preventDefault();
   if(interpActive || interpRec) return;
-  if(!SR){ toast('Interprète : reconnaissance vocale indisponible dans ce navigateur. Utilisez Google Chrome.'); return; }
+  if(!SR){ toast(T('interpNoSr')); return; }
   var btn = $('btnInterp');
   try{ if(e && e.pointerId != null) btn.setPointerCapture(e.pointerId); }catch(err){}
   interpActive = true; btn.classList.add('on');
@@ -781,11 +817,11 @@ function interpDown(e){
     showInterim(t); finalText = t;
   };
   r.onerror = function(ev){
-    if(ev && ev.error === 'not-allowed') toast('Microphone refusé : autorisez-le pour utiliser l’interprète.');
-    else if(ev && ev.error === 'network') toast('Interprète : reconnaissance vocale inaccessible (réseau).');
+    if(ev && ev.error === 'not-allowed') toast(T('interpDenied'));
+    else if(ev && ev.error === 'network') toast(T('interpNet'));
   };
   r.onend = function(){ interpRec = null; interpActive = false; btn.classList.remove('on'); showInterim(''); finishInterp(finalText); };
-  try{ r.start(); }catch(err4){ interpRec = null; interpActive = false; btn.classList.remove('on'); finishInterp(''); }
+  try{ r.start(); toast(T('interpSpeakNow')); }catch(err4){ interpRec = null; interpActive = false; btn.classList.remove('on'); finishInterp(''); }
 }
 function interpUp(){
   if(interpRec){ try{ interpRec.stop(); }catch(e){} }
@@ -823,11 +859,11 @@ function normalizeAi(j){
 
 async function generateAiNotes(){
   var key = $('aiKey').value.trim(), url = $('aiUrl').value.trim(), model = $('aiModel').value.trim() || 'gpt-4o-mini';
-  if(lines.length < 2){ toast('Il faut au moins quelques phrases transcrites pour générer les notes.'); return; }
-  if(!url){ $('aiSettings').open = true; toast('Indiquez l’URL de l’API dans Réglages IA.'); return; }
+  if(lines.length < 2){ toast(T('aiNeedLines')); return; }
+  if(!url){ $('aiSettings').open = true; toast(T('aiNeedUrl')); return; }
   var local = /localhost|127\.0\.0\.1|\[::1\]/.test(url);
-  if(!key && !local){ $('aiSettings').open = true; $('aiKey').focus(); toast('Entrez votre clé API dans Réglages IA (la clé reste dans ce navigateur).'); return; }
-  var btn = $('btnAi'); var old = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Rédaction des notes…';
+  if(!key && !local){ $('aiSettings').open = true; $('aiKey').focus(); toast(T('aiNeedKey')); return; }
+  var btn = $('btnAi'); var old = btn.textContent; btn.disabled = true; btn.textContent = T('aiWorking');
   try{
     var tr = lines.map(function(l){
       var s = '[L' + l.id + '] (' + base(l.src || 'fr') + ') ' + l.text;
@@ -835,7 +871,7 @@ async function generateAiNotes(){
       return s;
     }).join('\n');
     if(tr.length > 14000) tr = tr.slice(tr.length - 14000);
-    var sys = 'Tu es un secrétaire de séance rigoureux. À partir de la transcription horodatée d’une réunion (chaque ligne commence par son identifiant [L…]), tu produis des notes structurées. Réponds uniquement par un objet JSON valide, sans texte autour, avec exactement les clés : "titre" (chaîne courte), "resume" (2 à 3 phrases), "sujets" (tableau de mots-clés), "points" (tableau d’objets {"texte","ref"} : idées clés), "decisions" (tableau d’objets {"texte","ref"} : décisions prises), "actions" (tableau d’objets {"tache","qui","echeance","ref"} ; mets "" si inconnu), "glossaire" (tableau d’objets {"terme","definition"}). "ref" doit être le numéro entier de la ligne [L…] qui justifie l’élément (sinon null). N’invente aucun fait : si l’information n’est pas dans la transcription, ne la mets pas. Rédige en ' + dstLabel() + '.';
+    var sys = 'Tu es un secrétaire de séance rigoureux. À partir de la transcription horodatée d’une réunion (chaque ligne commence par son identifiant [L…]), tu produis des notes structurées. Réponds uniquement par un objet JSON valide, sans texte autour, avec exactement les clés : "titre" (chaîne courte), "resume" (2 à 3 phrases), "sujets" (tableau de mots-clés), "points" (tableau d’objets {"texte","ref"} : idées clés), "decisions" (tableau d’objets {"texte","ref"} : décisions prises), "actions" (tableau d’objets {"tache","qui","echeance","ref"} ; mets "" si inconnu), "glossaire" (tableau d’objets {"terme","definition"}). "ref" doit être le numéro entier de la ligne [L…] qui justifie l’élément (sinon null). N’invente aucun fait : si l’information n’est pas dans la transcription, ne la mets pas. ' + T('aiWriteIn') + dstLabel() + '.';
     var body = {model: model, temperature: 0.2, messages: [{role:'system', content: sys}, {role:'user', content: 'Transcription :\n' + tr}]};
     var headers = {'Content-Type':'application/json'};
     if(key) headers['Authorization'] = 'Bearer ' + key;
@@ -843,15 +879,15 @@ async function generateAiNotes(){
     if(!r.ok){ var et = await r.text(); throw new Error('HTTP ' + r.status + (et ? ' — ' + et.slice(0,180) : '')); }
     var d = await r.json();
     var content = d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
-    if(!content) throw new Error('réponse vide du modèle');
+    if(!content) throw new Error(T('aiEmpty'));
     aiNotes = normalizeAi(parseAiJson(content));
     aiGeneratedAt = elapsed();
     renderNotes(); saveNow();
-    toast('Notes IA générées.');
+    toast(T('aiDone'));
   }catch(err){
     var m = (err && err.message) ? err.message : String(err);
-    if(/Failed to fetch|NetworkError|Load failed/i.test(m)) m = 'requête bloquée ou réseau indisponible (vérifiez l’URL, la clé et la connexion ; certains fournisseurs refusent les appels depuis un navigateur)';
-    toast('Notes IA indisponibles : ' + m);
+    if(/Failed to fetch|NetworkError|Load failed/i.test(m)) m = T('aiNet');
+    toast(T('aiUnavailPrefix') + m);
   }finally{
     btn.disabled = false; btn.textContent = old;
   }
@@ -859,33 +895,33 @@ async function generateAiNotes(){
 
 /* ---------- exports ---------- */
 function dateStamp(){ var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + '_' + pad(d.getHours()) + '-' + pad(d.getMinutes()); }
-function dateLong(){ var d = new Date(); return d.toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long', year:'numeric'}) + ' à ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function dateLong(){ var d = new Date(); return d.toLocaleDateString(uiLocale(), {weekday:'long', day:'numeric', month:'long', year:'numeric'}) + (settings.uiLang === 'fr' ? ' à ' : ' ') + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 
 function buildMarkdown(){
   var out = [];
-  out.push('# Compte rendu de réunion — Nimba Cicada');
+  out.push(T('exMdTitle'));
   out.push('');
-  out.push('_Le ' + dateLong() + ' · Durée : ' + fmt(elapsed()) + ' · ' + langName(settings.src) + ' → ' + dstLabel() + '_');
+  out.push(T('exDatePrefix') + dateLong() + T('exDur') + fmt(elapsed()) + ' · ' + langName(settings.src) + ' → ' + dstLabel() + '_');
   out.push('');
   if(aiNotes){
-    out.push('## Notes IA');
+    out.push(T('exNotesIA'));
     if(aiNotes.titre) out.push('**' + aiNotes.titre + '**');
     if(aiNotes.resume) out.push('', aiNotes.resume);
-    if(aiNotes.sujets.length) out.push('', '**Sujets :** ' + aiNotes.sujets.join(' · '));
-    if(aiNotes.points.length){ out.push('', '### Points clés'); aiNotes.points.forEach(function(p){ out.push('- ' + p.texte + (p.ref ? ' [réf. ' + fmt((byId(p.ref)||{}).t) + ']' : '')); }); }
-    if(aiNotes.decisions.length){ out.push('', '### Décisions'); aiNotes.decisions.forEach(function(p){ out.push('- ' + p.texte + (p.ref ? ' [réf. ' + fmt((byId(p.ref)||{}).t) + ']' : '')); }); }
-    if(aiNotes.actions.length){ out.push('', '### Actions'); aiNotes.actions.forEach(function(a){ out.push('- ' + a.tache + (a.qui ? ' — ' + a.qui : '') + (a.echeance ? ' (échéance : ' + a.echeance + ')' : '') + (a.ref ? ' [réf. ' + fmt((byId(a.ref)||{}).t) + ']' : '')); }); }
-    if(aiNotes.glossaire.length){ out.push('', '### Glossaire'); aiNotes.glossaire.forEach(function(g){ out.push('- **' + g.terme + '**' + (g.definition ? ' : ' + g.definition : '')); }); }
+    if(aiNotes.sujets.length) out.push('', T('exSubjects') + aiNotes.sujets.join(' · '));
+    if(aiNotes.points.length){ out.push('', T('exH3Points')); aiNotes.points.forEach(function(p){ out.push('- ' + p.texte + (p.ref ? T('exRef') + fmt((byId(p.ref)||{}).t) + ']' : '')); }); }
+    if(aiNotes.decisions.length){ out.push('', T('exH3Dec')); aiNotes.decisions.forEach(function(p){ out.push('- ' + p.texte + (p.ref ? T('exRef') + fmt((byId(p.ref)||{}).t) + ']' : '')); }); }
+    if(aiNotes.actions.length){ out.push('', T('exH3Act')); aiNotes.actions.forEach(function(a){ out.push('- ' + a.tache + (a.qui ? ' — ' + a.qui : '') + (a.echeance ? T('exDue') + a.echeance + ')' : '') + (a.ref ? T('exRef') + fmt((byId(a.ref)||{}).t) + ']' : '')); }); }
+    if(aiNotes.glossaire.length){ out.push('', T('exH3Gloss')); aiNotes.glossaire.forEach(function(g){ out.push('- **' + g.terme + '**' + (g.definition ? ' : ' + g.definition : '')); }); }
     out.push('');
   }
   if(lines.length){
     var n = computeNotes();
-    out.push('## Repères automatiques');
+    out.push(T('exH2Auto'));
     function bul(title, ids){ if(!ids.length) return; out.push('', '### ' + title); ids.forEach(function(id){ var l = byId(id); if(l) out.push('- ' + dispOf(l) + ' (' + fmt(l.t) + ')'); }); }
-    bul('À retenir', n.highlights); bul('Décisions', n.decisions); bul('Actions', n.actions);
-    if(n.keywords.length) out.push('', '**Sujets :** ' + n.keywords.map(function(k){ return k[0] + ' ×' + k[1]; }).join(' · '));
-    if(n.glossary.length) out.push('', '**Termes :** ' + n.glossary.map(function(k){ return k[0]; }).join(' · '));
-    out.push('', '## Transcription bilingue');
+    bul(T('mdKeep'), n.highlights); bul(T('aiDecisions'), n.decisions); bul(T('aiActions'), n.actions);
+    if(n.keywords.length) out.push('', T('exSubjects') + n.keywords.map(function(k){ return k[0] + ' ×' + k[1]; }).join(' · '));
+    if(n.glossary.length) out.push('', T('exTerms') + n.glossary.map(function(k){ return k[0]; }).join(' · '));
+    out.push('', T('exTranscr'));
     lines.forEach(function(l){
       out.push('');
       out.push('**[' + fmt(l.t) + ']** ' + (l.you ? '🎤 ' : '') + l.text);
@@ -896,7 +932,7 @@ function buildMarkdown(){
 }
 
 function buildTxt(){
-  var out = ['Nimba Cicada — compte rendu', dateLong() + ' · Durée ' + fmt(elapsed()), ''];
+  var out = [T('exTxtTitle'), dateLong() + T('exDurShort') + fmt(elapsed()), ''];
   lines.forEach(function(l){
     out.push('[' + fmt(l.t) + '] ' + l.text);
     if(l.tr && l.tr.trim()) out.push('    → ' + l.tr);
@@ -920,25 +956,25 @@ function buildSrt(){
 
 function buildDoc(){
   var h = '<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Nimba Cicada — compte rendu</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.45;color:#111}h1{font-size:20pt;color:#1f3a54}h2{font-size:14pt;color:#1f3a54;border-bottom:1px solid #ccc;padding-bottom:3px}h3{font-size:12pt;color:#444}p{margin:4pt 0}.meta{color:#666;font-size:10pt}table{border-collapse:collapse;width:100%}td{vertical-align:top;padding:4pt;border-bottom:1px solid #ddd}.t{color:#666;font-size:9pt;white-space:nowrap;width:55pt}.tr{color:#0d6b4a}.ref{color:#999;font-size:9pt}</style></head><body>';
-  h += '<h1>Compte rendu de réunion — Nimba Cicada</h1><p class="meta">' + esc(dateLong()) + ' · Durée : ' + fmt(elapsed()) + ' · ' + esc(langName(settings.src)) + ' → ' + esc(dstLabel()) + '</p>';
+  h += T('exDocH1') + esc(dateLong()) + T('exDur') + fmt(elapsed()) + ' · ' + esc(langName(settings.src)) + ' → ' + esc(dstLabel()) + '</p>';
   function ul(items){ return '<ul>' + items.join('') + '</ul>'; }
   if(aiNotes){
-    h += '<h2>Notes IA</h2>';
+    h += T('exH2Notes');
     if(aiNotes.titre) h += '<p><b>' + esc(aiNotes.titre) + '</b></p>';
     if(aiNotes.resume) h += '<p>' + esc(aiNotes.resume) + '</p>';
-    if(aiNotes.sujets.length) h += '<p><b>Sujets :</b> ' + esc(aiNotes.sujets.join(' · ')) + '</p>';
-    if(aiNotes.points.length) h += '<h3>Points clés</h3>' + ul(aiNotes.points.map(function(p){ return '<li>' + esc(p.texte) + (p.ref ? ' <span class="ref">[réf. ' + fmt((byId(p.ref)||{}).t) + ']</span>' : '') + '</li>'; }));
-    if(aiNotes.decisions.length) h += '<h3>Décisions</h3>' + ul(aiNotes.decisions.map(function(p){ return '<li>' + esc(p.texte) + (p.ref ? ' <span class="ref">[réf. ' + fmt((byId(p.ref)||{}).t) + ']</span>' : '') + '</li>'; }));
-    if(aiNotes.actions.length) h += '<h3>Actions</h3>' + ul(aiNotes.actions.map(function(a){ return '<li>' + esc(a.tache) + (a.qui ? ' — ' + esc(a.qui) : '') + (a.echeance ? ' (échéance : ' + esc(a.echeance) + ')' : '') + '</li>'; }));
-    if(aiNotes.glossaire.length) h += '<h3>Glossaire</h3>' + ul(aiNotes.glossaire.map(function(g){ return '<li><b>' + esc(g.terme) + '</b>' + (g.definition ? ' : ' + esc(g.definition) : '') + '</li>'; }));
+    if(aiNotes.sujets.length) h += T('exSubjectsHtml') + esc(aiNotes.sujets.join(' · ')) + T('exSubjectsHtmlEnd');
+    if(aiNotes.points.length) h += T('exH3Points') + ul(aiNotes.points.map(function(p){ return '<li>' + esc(p.texte) + (p.ref ? T('exRefHtml') + fmt((byId(p.ref)||{}).t) + ']</span>' : '') + '</li>'; }));
+    if(aiNotes.decisions.length) h += T('exH3Dec') + ul(aiNotes.decisions.map(function(p){ return '<li>' + esc(p.texte) + (p.ref ? T('exRefHtml') + fmt((byId(p.ref)||{}).t) + ']</span>' : '') + '</li>'; }));
+    if(aiNotes.actions.length) h += T('exH3Act') + ul(aiNotes.actions.map(function(a){ return '<li>' + esc(a.tache) + (a.qui ? ' — ' + esc(a.qui) : '') + (a.echeance ? T('exDueHtml') + esc(a.echeance) + ')' : '') + '</li>'; }));
+    if(aiNotes.glossaire.length) h += T('exH3Gloss') + ul(aiNotes.glossaire.map(function(g){ return '<li><b>' + esc(g.terme) + '</b>' + (g.definition ? ' : ' + esc(g.definition) : '') + '</li>'; }));
   }
   if(lines.length){
     var n = computeNotes();
-    h += '<h2>Repères automatiques</h2>';
+    h += T('exH2Auto');
     function bl(t, ids){ if(!ids.length) return ''; return '<h3>' + t + '</h3>' + ul(ids.map(function(id){ var l = byId(id); return l ? '<li>' + esc(dispOf(l)) + ' <span class="ref">(' + fmt(l.t) + ')</span></li>' : ''; })); }
-    h += bl('À retenir', n.highlights) + bl('Décisions', n.decisions) + bl('Actions', n.actions);
-    if(n.keywords.length) h += '<p><b>Sujets :</b> ' + esc(n.keywords.map(function(k){ return k[0] + ' ×' + k[1]; }).join(' · ')) + '</p>';
-    h += '<h2>Transcription bilingue</h2><table>';
+    h += bl(T('mdKeep'), n.highlights) + bl(T('aiDecisions'), n.decisions) + bl(T('aiActions'), n.actions);
+    if(n.keywords.length) h += T('exSubjectsHtml') + esc(n.keywords.map(function(k){ return k[0] + ' ×' + k[1]; }).join(' · ')) + T('exSubjectsHtmlEnd');
+    h += T('exH2Transcr') + '<table>';
     lines.forEach(function(l){
       h += '<tr><td class="t">' + fmt(l.t) + '</td><td>' + (l.you ? '🎤 ' : '') + esc(l.text) + (l.tr && l.tr.trim() ? '<br><span class="tr">' + esc(l.tr) + '</span>' : '') + '</td></tr>';
     });
@@ -953,12 +989,12 @@ function download(name, content, mime){
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click();
     setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-    toast('Fichier ' + name + ' généré.');
-  }catch(e){ toast('Téléchargement impossible dans ce navigateur.'); }
+    toast(T('exFileSaved', {name: name}));
+  }catch(e){ toast(T('exDlFail')); }
 }
 
 function needContent(){
-  if(!lines.length && !aiNotes){ toast('Rien à exporter pour le moment : lancez l’écoute ou cliquez sur Exemple.'); return false; }
+  if(!lines.length && !aiNotes){ toast(T('exNothing')); return false; }
   return true;
 }
 
@@ -969,10 +1005,10 @@ function copyMarkdown(){
     var ta = document.createElement('textarea'); ta.value = md; ta.style.position = 'fixed'; ta.style.opacity = '0';
     document.body.appendChild(ta); ta.select();
     var ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
-    ta.remove(); toast(ok ? 'Compte rendu copié (Markdown).' : 'Copie refusée par le navigateur. Utilisez plutôt les boutons de téléchargement.');
+    ta.remove(); toast(ok ? T('toastCopied') : T('toastCopyFail'));
   }
   if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(md).then(function(){ toast('Compte rendu copié (Markdown).'); }, fallback);
+    navigator.clipboard.writeText(md).then(function(){ toast(T('toastCopied')); }, fallback);
   } else fallback();
 }
 
@@ -985,18 +1021,21 @@ var DEMO = [
   {t:30500, src:'en-US', text:'We should check the translation quality before the launch.'},
   {t:38500, src:'fr-FR', text:'Très bien, alors on garde la date du 15 janvier pour la mise en ligne.'},
   {t:47000, src:'es-ES', text:'Muchas gracias, voy a revisar el presupuesto esta semana.'},
-  {t:55000, src:'fr-FR', text:'Je m’occupe de la formation des utilisateurs et je vérifie les derniers détails avec l’équipe technique.'}
+  {t:55000, src:'fr-FR', text:'Je m’occupe de la formation des utilisateurs et je vérifie les derniers détails avec l’équipe technique.'},
+  {t:63000, src:'ru-RU', text:'Коллеги, нужно подготовить отчёт к пятнице и отправить его руководителю.'},
+  {t:71000, src:'zh-CN', text:'我们需要在下周之前完成用户培训，并检查所有翻译。'},
+  {t:79000, src:'ru-RU', text:'Хорошо, тогда мы утвердили план запуска на 15 января.'}
 ];
 
 function runDemo(){
   if(!sessionStartedAt) sessionStartedAt = Date.now();
   DEMO.forEach(function(d){ addLine(d.text, d.t, {you: d.you, src: d.src}); });
-  toast('Exemple chargé : traductions et notes se remplissent.');
+  toast(T('toastDemo'));
 }
 
 /* ---------- nouvelle séance ---------- */
 function newSession(){
-  if((lines.length || aiNotes) && !window.confirm('Effacer la séance en cours (transcription et notes) ?')) return;
+  if((lines.length || aiNotes) && !window.confirm(T('confirmNew'))) return;
   if(phase === 'listening' && listenStart) activeMs += Date.now() - listenStart;
   wantListen = false; try{ rec && rec.stop(); }catch(e){}
   try{ interpRec && interpRec.stop(); }catch(e2){}
@@ -1008,7 +1047,7 @@ function newSession(){
   $('btnInterp').classList.remove('on');
   renderNotes(); updateStatus();
   try{ localStorage.removeItem(LS_SES); }catch(e3){}
-  toast('Nouvelle séance.');
+  toast(T('toastNew'));
 }
 
 /* ---------- initialisation ---------- */
@@ -1024,7 +1063,8 @@ function loadAll(){
   try{
     var s = JSON.parse(localStorage.getItem(LS_SET) || 'null');
     if(s && typeof s === 'object'){
-      ['src','dst','voice','aiPreset','aiUrl','aiModel','aiKey'].forEach(function(k){ if(s[k] !== undefined) settings[k] = s[k]; });
+      ['src','dst','voice','uiLang','aiPreset','aiUrl','aiModel','aiKey'].forEach(function(k){ if(s[k] !== undefined) settings[k] = s[k]; });
+      if(['fr','ru','zh'].indexOf(settings.uiLang) < 0) settings.uiLang = 'fr';
     }
   }catch(e){}
   try{
@@ -1041,11 +1081,33 @@ function loadAll(){
   }catch(e){}
 }
 
+function aiPresetList(){
+  return [['openai','OpenAI'],['openrouter','OpenRouter'],['groq','Groq'],['mistral','Mistral'],['deepseek','DeepSeek'],['ollama', T('aiOllama')],['custom', T('aiCustom')]];
+}
+function applyUi(){
+  var lang = settings.uiLang === 'zh' ? 'zh-CN' : settings.uiLang === 'ru' ? 'ru' : 'fr';
+  document.documentElement.lang = lang;
+  document.title = T('docTitle');
+  var md = document.querySelector('meta[name="description"]'); if(md) md.setAttribute('content', T('metaDesc'));
+  var ids = ['brandSub','compatBanner','lblSrc','lblDst','voiceText','btnDemo','btnNew','h2Subs','chipHint','emptyTitle','emptyText','h2Notes','notesAuto','notesHint','btnAi','aiHint','aiSummary','lblPreset','lblModel','lblUrl','lblKey','exportLbl','btnCopy','btnMd','btnDoc','btnSrt','btnTxt','foot'];
+  ids.forEach(function(id){ var el = document.getElementById(id); if(el) el.innerHTML = T(id); });
+  $('btnInterp').textContent = T('btnInterp'); $('btnInterp').title = T('tipInterp');
+  $('btnDemo').title = T('tipDemo'); $('btnNew').title = T('tipNew');
+  $('voiceToggle').parentNode.title = T('tipVoice');
+  $('btnStop').textContent = T('btnStop');
+  $('uiLang').value = settings.uiLang || 'fr';
+  var pv = $('aiPreset').value || settings.aiPreset;
+  fillSelect($('aiPreset'), aiPresetList(), pv);
+  updateStatus(); updateCounters();
+  renderTranscriptAll(); renderNotes();
+}
+
 function init(){
+  loadAll();
+  $('uiLang').value = settings.uiLang || 'fr';
   fillSelect($('srcLang'), SRC_LANGS, settings.src);
   fillSelect($('dstLang'), TARGETS.map(function(t){ return [t[0], t[1]]; }), settings.dst);
-  var presets = [['openai','OpenAI'],['openrouter','OpenRouter'],['groq','Groq'],['mistral','Mistral'],['deepseek','DeepSeek'],['ollama','Ollama (local, sans clé)'],['custom','Personnalisé…']];
-  fillSelect($('aiPreset'), presets, settings.aiPreset);
+  fillSelect($('aiPreset'), aiPresetList(), settings.aiPreset);
   $('aiUrl').value = settings.aiUrl || ''; $('aiModel').value = settings.aiModel || ''; $('aiKey').value = settings.aiKey || '';
   $('voiceToggle').checked = !!settings.voice;
 
@@ -1060,12 +1122,13 @@ function init(){
   $('srcLang').addEventListener('change', function(){
     settings.src = $('srcLang').value; saveSettings();
     if(phase === 'listening'){ wantListen = true; try{ rec && rec.stop(); }catch(e){} }
-    toast('Langue parlée : ' + langName(settings.src) + '.');
+    toast(T('toastLang', {lang: langName(settings.src)}));
   });
   $('dstLang').addEventListener('change', function(){
     settings.dst = $('dstLang').value; saveSettings(); retranslateAll(); scheduleNotes();
   });
   $('voiceToggle').addEventListener('change', function(){ settings.voice = $('voiceToggle').checked; saveSettings(); });
+  $('uiLang').addEventListener('change', function(){ settings.uiLang = $('uiLang').value; saveSettings(); applyUi(); });
 
   /* interprète : appui maintenu */
   var bi = $('btnInterp');
@@ -1092,7 +1155,7 @@ function init(){
   $('btnCopy').addEventListener('click', copyMarkdown);
   $('btnMd').addEventListener('click', function(){ if(needContent()) download('compte-rendu-' + dateStamp() + '.md', buildMarkdown(), 'text/markdown;charset=utf-8'); });
   $('btnDoc').addEventListener('click', function(){ if(needContent()) download('compte-rendu-' + dateStamp() + '.doc', buildDoc(), 'application/msword;charset=utf-8'); });
-  $('btnSrt').addEventListener('click', function(){ if(!lines.length){ toast('Aucune ligne à exporter en sous-titres.'); return; } download('sous-titres-' + dateStamp() + '.srt', buildSrt(), 'application/x-subrip;charset=utf-8'); });
+  $('btnSrt').addEventListener('click', function(){ if(!lines.length){ toast(T('toastNoSrt')); return; } download('sous-titres-' + dateStamp() + '.srt', buildSrt(), 'application/x-subrip;charset=utf-8'); });
   $('btnTxt').addEventListener('click', function(){ if(needContent()) download('transcription-' + dateStamp() + '.txt', buildTxt(), 'text/plain;charset=utf-8'); });
 
   /* défilement intelligent */
@@ -1103,7 +1166,7 @@ function init(){
   document.addEventListener('visibilitychange', function(){ if(document.hidden) saveNow(); });
 
   /* restauration */
-  renderTranscriptAll(); renderNotes(); updateStatus(); updateCounters();
+  applyUi();
   setTimeout(scrollToBottom, 50);
 
   /* reprise des traductions restées en attente après rechargement */
